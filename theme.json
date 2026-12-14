@@ -3,5 +3,7 @@
   "name": "Sine Compact Marketplace",
   "description": "Displays 6 marketplace items per page in a 2x3 non-scrolling grid with truncated text and bottom Version, Store, and Install buttons.",
   "version": "0.1.0",
-  "homepage": "https://github.com/FSSocrates/sine-compact-marketplace"
+  "homepage": "https://github.com/FSSocrates/sine-compact-marketplace",
+  "style": "chrome.css",
+  "script": "sine-compact-marketplace.uc.js"
 }
