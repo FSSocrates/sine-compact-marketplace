@@ -1,9 +1,9 @@
 # sine-compact-marketplace
 
-A Sine mod that presents the marketplace as a non-scrolling 2x3 grid (6 items per page) with single-line truncated titles, clamped descriptions, and a 3-button footer (**Version**, **Store**, **Install**).
+Displays 6 marketplace items per page in a 2x3 non-scrolling grid with truncated titles and descriptions, plus bottom **Version** (disabled), **Store**, and **Install** buttons.
 
 ## Installation
 
-1. Open browser settings and go to **Sine Mods**.
-2. Install from repository: `FSSocrates/sine-compact-marketplace`.
-3. Enable the mod and reload or reopen the settings page if needed.
+1. In `about:config`, set `sine.allow-unsafe-js` to `true` if installing an unvetted local/GitHub mod with scripts.
+2. Open Settings -> Sine Mods and install from `FSSocrates/sine-compact-marketplace`.
+3. Enable the mod and restart Zen if needed.
