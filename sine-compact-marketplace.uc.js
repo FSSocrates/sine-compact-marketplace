@@ -4,14 +4,12 @@
 
   function parseTitleAndVersion(rawText) {
     const text = (rawText || "").trim();
-    const match = text.match(/^(.*?)\s*\((v?[^()\s]+)\)\s*$/i);
+    const match = text.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
     if (match) {
-      return {
-        title: match[1].trim(),
-        version: match[2].startsWith("v") || match[2].startsWith("V")
-          ? match[2]
-          : `v${match[2]}`,
-      };
+      const cleanTitle = match[1].trim();
+      const rawVer = match[2].trim();
+      const version = /^v/i.test(rawVer) ? rawVer : `v${rawVer}`;
+      return { title: cleanTitle, version };
     }
     return { title: text, version: "—" };
   }
@@ -35,9 +33,10 @@
     const repoLink = card.querySelector(".sineItemPreferenceDialog a[href]");
     const repoUrl = repoLink ? repoLink.getAttribute("href") : "";
 
+    const doc = card.ownerDocument;
     let btnContainer = card.querySelector(".sineMarketplaceButtonContainer");
     if (!btnContainer) {
-      btnContainer = card.ownerDocument.createElement("div");
+      btnContainer = doc.createElement("div");
       btnContainer.className = "sineMarketplaceButtonContainer scm-action-bar";
       card.appendChild(btnContainer);
     } else {
@@ -45,35 +44,39 @@
     }
 
     const installBtn = btnContainer.querySelector(".sineMarketplaceItemButton");
+    if (installBtn) {
+      installBtn.removeAttribute("data-l10n-id");
+      if (!installBtn.textContent || !installBtn.textContent.trim()) {
+        installBtn.textContent = "Install";
+      }
+    }
+
     const openBtn = btnContainer.querySelector(".sineMarketplaceOpenButton");
     if (openBtn) {
       openBtn.style.display = "none";
     }
 
-    // 1. Disabled Version button
-    const versionBtn = card.ownerDocument.createElement("button");
+    const versionBtn = doc.createElement("button");
     versionBtn.type = "button";
     versionBtn.className = "scm-version-btn";
     versionBtn.disabled = true;
     versionBtn.setAttribute("disabled", "true");
     versionBtn.textContent = card.dataset.scmVersion || "—";
 
-    // 2. Store button (opens mod repository/store link)
-    const storeBtn = card.ownerDocument.createElement("button");
+    const storeBtn = doc.createElement("button");
     storeBtn.type = "button";
     storeBtn.className = "scm-store-btn";
     storeBtn.textContent = "Store";
     if (repoUrl) {
-      storeBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+      storeBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
         window.open(repoUrl, "_blank", "noopener,noreferrer");
       });
     } else {
       storeBtn.disabled = true;
     }
 
-    // Clear and re-order: Version, Store, Install
     while (btnContainer.firstChild) {
       btnContainer.removeChild(btnContainer.firstChild);
     }
@@ -86,8 +89,20 @@
     card.dataset.scmEnhanced = "1";
   }
 
-  function renderPagination(listEl, totalItems) {
-    const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+  function updateListInDocument(doc) {
+    if (!doc || !doc.getElementById) return false;
+    const listEl = doc.getElementById("sineInstallationList");
+    if (!listEl) return false;
+
+    listEl.classList.add("scm-grid");
+
+    const cards = Array.from(listEl.children).filter((el) =>
+      el.classList && el.classList.contains("sineInstallationItem")
+    );
+
+    cards.forEach(enhanceCard);
+
+    const totalPages = Math.max(1, Math.ceil(cards.length / ITEMS_PER_PAGE));
     if (currentPage >= totalPages) {
       currentPage = totalPages - 1;
     }
@@ -95,9 +110,7 @@
     const start = currentPage * ITEMS_PER_PAGE;
     const end = start + ITEMS_PER_PAGE;
 
-    const cards = Array.from(listEl.querySelectorAll(":scope > .sineInstallationItem"));
     cards.forEach((card, idx) => {
-      enhanceCard(card);
       if (idx >= start && idx < end) {
         card.classList.remove("scm-hidden-page");
       } else {
@@ -105,80 +118,85 @@
       }
     });
 
-    let pager = listEl.parentElement?.querySelector(".scm-pagination-bar");
-    if (!pager && listEl.parentElement) {
-      pager = listEl.ownerDocument.createElement("div");
-      pager.className = "scm-pagination-bar";
+    if (listEl.parentElement) {
+      let pager = listEl.parentElement.querySelector(".scm-pagination-bar");
+      if (!pager) {
+        pager = doc.createElement("div");
+        pager.className = "scm-pagination-bar";
 
-      const prevBtn = listEl.ownerDocument.createElement("button");
-      prevBtn.type = "button";
-      prevBtn.className = "scm-prev-btn";
-      prevBtn.textContent = "Prev";
-      prevBtn.addEventListener("click", () => {
-        if (currentPage > 0) {
-          currentPage -= 1;
-          applyLayout(listEl.ownerDocument);
-        }
-      });
+        const prevBtn = doc.createElement("button");
+        prevBtn.type = "button";
+        prevBtn.className = "scm-prev-btn";
+        prevBtn.textContent = "Prev";
+        prevBtn.addEventListener("click", () => {
+          if (currentPage > 0) {
+            currentPage -= 1;
+            scanAllDocuments();
+          }
+        });
 
-      const indicator = listEl.ownerDocument.createElement("span");
-      indicator.className = "scm-page-indicator";
+        const pageLabel = doc.createElement("span");
+        pageLabel.className = "scm-page-indicator";
 
-      const nextBtn = listEl.ownerDocument.createElement("button");
-      nextBtn.type = "button";
-      nextBtn.className = "scm-next-btn";
-      nextBtn.textContent = "Next";
-      nextBtn.addEventListener("click", () => {
-        const count = listEl.querySelectorAll(":scope > .sineInstallationItem").length;
-        const maxPage = Math.max(0, Math.ceil(count / ITEMS_PER_PAGE) - 1);
-        if (currentPage < maxPage) {
-          currentPage += 1;
-          applyLayout(listEl.ownerDocument);
-        }
-      });
+        const nextBtn = doc.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "scm-next-btn";
+        nextBtn.textContent = "Next";
+        nextBtn.addEventListener("click", () => {
+          const currentCards = Array.from(listEl.children).filter((el) =>
+            el.classList && el.classList.contains("sineInstallationItem")
+          );
+          const maxPage = Math.max(0, Math.ceil(currentCards.length / ITEMS_PER_PAGE) - 1);
+          if (currentPage < maxPage) {
+            currentPage += 1;
+            scanAllDocuments();
+          }
+        });
 
-      pager.appendChild(prevBtn);
-      pager.appendChild(indicator);
-      pager.appendChild(nextBtn);
-      listEl.insertAdjacentElement("afterend", pager);
-    }
+        pager.appendChild(prevBtn);
+        pager.appendChild(pageLabel);
+        pager.appendChild(nextBtn);
+        listEl.insertAdjacentElement("afterend", pager);
+      }
 
-    if (pager) {
       const prevBtn = pager.querySelector(".scm-prev-btn");
       const nextBtn = pager.querySelector(".scm-next-btn");
-      const indicator = pager.querySelector(".scm-page-indicator");
+      const pageLabel = pager.querySelector(".scm-page-indicator");
       if (prevBtn) prevBtn.disabled = currentPage <= 0;
       if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
-      if (indicator) indicator.textContent = `Page ${currentPage + 1} / ${totalPages}`;
+      if (pageLabel) pageLabel.textContent = `Page ${currentPage + 1} / ${totalPages}`;
     }
+
+    return true;
   }
 
-  function applyLayout(doc) {
-    if (!doc) return;
-    const listEl = doc.getElementById("sineInstallationList");
-    if (!listEl) return;
-
-    listEl.classList.add("scm-grid");
-    const cards = listEl.querySelectorAll(":scope > .sineInstallationItem");
-    renderPagination(listEl, cards.length);
-  }
-
-  function init() {
-    applyLayout(document);
-
-    const observer = new MutationObserver(() => {
-      applyLayout(document);
+  function scanAllDocuments(rootDoc = document) {
+    updateListInDocument(rootDoc);
+    const frames = rootDoc.querySelectorAll ? rootDoc.querySelectorAll("iframe, browser") : [];
+    frames.forEach((frame) => {
+      try {
+        if (frame.contentDocument) {
+          scanAllDocuments(frame.contentDocument);
+        }
+      } catch (_) {}
     });
+  }
 
-    observer.observe(document.body || document.documentElement, {
+  function startObserver() {
+    scanAllDocuments(document);
+    const observer = new MutationObserver(() => {
+      scanAllDocuments(document);
+    });
+    observer.observe(document.documentElement || document.body, {
       childList: true,
       subtree: true,
     });
+    setInterval(() => scanAllDocuments(document), 1000);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
+    document.addEventListener("DOMContentLoaded", startObserver, { once: true });
   } else {
-    init();
+    startObserver();
   }
 })();
