@@ -3,7 +3,7 @@
   "name": "Sine Compact Marketplace",
   "description": "Displays 6 marketplace items per page in a 2x3 non-scrolling grid with truncated text and bottom Version, Store, and Install buttons.",
   "author": "FSSocrates",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "createdAt": "2026-12-14",
   "updatedAt": "2026-12-14",
   "homepage": "https://github.com/FSSocrates/sine-compact-marketplace",
@@ -13,7 +13,8 @@
     "sine-compact-marketplace.uc.js": {
       "include": [
         "about:preferences",
-        "chrome://browser/content/preferences/preferences.xhtml"
+        "about:preferences#sineMods",
+        "chrome://browser/content/browser.xhtml"
       ],
       "loadOrder": 2
     }
