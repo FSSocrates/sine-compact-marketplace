@@ -94,8 +94,6 @@
     const listEl = doc.getElementById("sineInstallationList");
     if (!listEl) return false;
 
-    listEl.classList.add("scm-grid");
-
     const cards = Array.from(listEl.children).filter((el) =>
       el.classList && el.classList.contains("sineInstallationItem")
     );
