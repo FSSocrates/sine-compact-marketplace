@@ -2,8 +2,29 @@
   "id": "sine-compact-marketplace",
   "name": "Sine Compact Marketplace",
   "description": "Displays 6 marketplace items per page in a 2x3 non-scrolling grid with truncated text and bottom Version, Store, and Install buttons.",
+  "author": "FSSocrates",
   "version": "0.1.0",
+  "createdAt": "2026-12-14",
+  "updatedAt": "2026-12-14",
   "homepage": "https://github.com/FSSocrates/sine-compact-marketplace",
-  "style": "chrome.css",
-  "script": "sine-compact-marketplace.uc.js"
+  "readme": "https://raw.githubusercontent.com/FSSocrates/sine-compact-marketplace/main/README.md",
+  "supportsUnload": true,
+  "scripts": {
+    "sine-compact-marketplace.uc.js": {
+      "include": [
+        "about:preferences",
+        "chrome://browser/content/preferences/preferences.xhtml"
+      ],
+      "loadOrder": 2
+    }
+  },
+  "tags": [
+    "marketplace",
+    "grid",
+    "zen",
+    "sine"
+  ],
+  "fork": [
+    "zen"
+  ]
 }
